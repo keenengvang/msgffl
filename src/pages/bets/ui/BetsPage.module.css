@@ -427,7 +427,13 @@
   background: transparent;
   border: 1px solid var(--red-border-50);
   border-radius: var(--r-pill);
-  padding: 4px 10px;
+  /* A fixed height: the ✓ falls back to a taller font, and all three buttons
+     share a line. */
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0 10px;
 }
 
 .pick:hover {

@@ -23,7 +23,7 @@ interface BetCardProps {
   thisWeek?: boolean;
   /** Per-side control (the "won" button), rendered under that team. */
   pick?: (side: 'A' | 'B') => ReactNode;
-  /** The no-winner control, centered under the two sides' own. */
+  /** The no-winner control, on the same line as the two sides' own. */
   pickNone?: ReactNode;
   /** The payout control (MARK PAID), shown under the verdict while owed. */
   settle?: ReactNode;
@@ -102,8 +102,8 @@ export function BetCard({ bet, a, b, scores, outcome, savage, thisWeek, pick, pi
       <div className={styles.matchup}>
         {side(a, 'A', scores.a)}
         <span className={styles.vs}>VS</span>
-        {side(b, 'B', scores.b)}
         {pickNone && <div className={styles.pickNone}>{pickNone}</div>}
+        {side(b, 'B', scores.b)}
       </div>
 
       <p ref={termsRef} className={open ? styles.terms : `${styles.terms} ${styles.termsClamped}`}>
