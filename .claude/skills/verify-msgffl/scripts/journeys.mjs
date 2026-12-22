@@ -163,6 +163,18 @@ export const JOURNEYS = {
     await step(`stored terms are the winner's edit ${won}`, () => expect(row.terms).toBe(`${text} ${won}`));
     await step('reload: the card shows the saved edit', () => page.reload());
     await expect(card).toContainText(won);
+    await step('rule that nobody won', () => card.getByRole('button', { name: 'NO WINNER' }).click());
+    await expect(card.getByRole('button', { name: 'NO WINNER' })).toHaveCount(0);
+    await expect(card.getByRole('button', { name: /MARK PAID/ })).toHaveCount(0);
+    await step('reload: the card is stamped NO WINNER', () => page.reload());
+    await expect(card.getByText('NO WINNER', { exact: true })).toBeVisible();
+    row = await stored();
+    await step(`stored row: winner ${row?.winner}`, () => expect(row.winner).toBe('none'));
+    await step('it is not PENDING', () => page.getByRole('button', { name: 'PENDING', exact: true }).click());
+    await expect(card).toHaveCount(0);
+    await page.getByRole('button', { name: 'ALL', exact: true }).click();
+    await step('overturn it', () => card.getByRole('button', { name: 'OVERTURN' }).click());
+    await expect(card.getByRole('button', { name: 'NO WINNER' })).toBeVisible();
     await step('rule Team A the winner', () => card.getByRole('button', { name: / won$/ }).first().click());
     await expect(card.getByRole('button', { name: /MARK PAID/ })).toBeVisible();
     await step('mark it paid', () => card.getByRole('button', { name: /MARK PAID/ }).click());

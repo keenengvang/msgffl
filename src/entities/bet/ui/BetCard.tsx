@@ -23,6 +23,8 @@ interface BetCardProps {
   thisWeek?: boolean;
   /** Per-side control (the "won" button), rendered under that team. */
   pick?: (side: 'A' | 'B') => ReactNode;
+  /** The no-winner control, centered under the two sides' own. */
+  pickNone?: ReactNode;
   /** The payout control (MARK PAID), shown under the verdict while owed. */
   settle?: ReactNode;
   /** Buttons supplied by the page — the card itself is display-only. */
@@ -43,6 +45,8 @@ function verdict(bet: Bet, o: BetOutcome, a: BetSideView, b: BetSideView, savage
       }
       return savage ? `${lose.name} owes ${win.name}. The clock is ticking.` : `${lose.name} owes ${win.name}.`;
     }
+    case 'noWinner':
+      return savage ? 'Nobody won. Somehow you both lost.' : 'This bet ended with no winner.';
     case 'ruling':
       return savage ? 'Week’s over. Somebody make the call.' : 'The week is over — record who won.';
     case 'live':
@@ -53,7 +57,7 @@ function verdict(bet: Bet, o: BetOutcome, a: BetSideView, b: BetSideView, savage
 }
 
 /** One side bet: the two teams, the wager and where it stands. */
-export function BetCard({ bet, a, b, scores, outcome, savage, thisWeek, pick, settle, actions }: BetCardProps) {
+export function BetCard({ bet, a, b, scores, outcome, savage, thisWeek, pick, pickNone, settle, actions }: BetCardProps) {
   // Cards share one height, so a long wager is clamped; MORE opens just this one.
   const termsRef = useRef<HTMLParagraphElement>(null);
   const [open, setOpen] = useState(false);
@@ -64,12 +68,12 @@ export function BetCard({ bet, a, b, scores, outcome, savage, thisWeek, pick, se
   }, [bet.terms, open]);
 
   // PENDING until someone rules, then PAY UP until the loser pays, then
-  // PAID ✓. The line under the bet says which kind of pending.
+  // PAID ✓ — or NO WINNER, which ends it there. The line under the bet says which kind of pending.
   const [tone, label]: [BadgeTone, string] = isComplete(outcome)
     ? ['win', 'PAID ✓']
     : isOwed(outcome)
       ? ['red', savage ? 'PAY UP' : 'UNPAID']
-      : ['neutral', 'PENDING'];
+      : ['neutral', outcome.kind === 'noWinner' ? 'NO WINNER' : 'PENDING'];
   // The week's scores are context for the bet, not its result.
   const showScores = (scores.a ?? 0) !== 0 || (scores.b ?? 0) !== 0;
   const winner = outcome.kind === 'settled' ? outcome.winner : null;
@@ -99,6 +103,7 @@ export function BetCard({ bet, a, b, scores, outcome, savage, thisWeek, pick, se
         {side(a, 'A', scores.a)}
         <span className={styles.vs}>VS</span>
         {side(b, 'B', scores.b)}
+        {pickNone && <div className={styles.pickNone}>{pickNone}</div>}
       </div>
 
       <p ref={termsRef} className={open ? styles.terms : `${styles.terms} ${styles.termsClamped}`}>

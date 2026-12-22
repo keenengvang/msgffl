@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Bet } from '../model/types';
-import { betRecord, isComplete, isOwed, resolveBet, sideScores, weekIsFinal } from './resolveBet';
+import { betRecord, isComplete, isOwed, isPending, resolveBet, sideScores, weekIsFinal } from './resolveBet';
 
 const bet = (over: Partial<Bet> = {}): Bet => ({
   id: 'x',
@@ -67,6 +67,26 @@ describe('resolveBet', () => {
   it('a ruling settles it — even before the week is over', () => {
     expect(resolveBet(bet({ winner: 'B' }), { a: 130, b: 10 }, true)).toEqual({ kind: 'settled', winner: 'B', paid: false });
     expect(resolveBet(bet({ winner: 'A' }), { a: 0, b: 0 }, false)).toEqual({ kind: 'settled', winner: 'A', paid: false });
+  });
+});
+
+describe('a no-winner ruling', () => {
+  it('closes the bet at any point: not pending, not owed, not paid', () => {
+    for (const final of [true, false]) {
+      expect(resolveBet(bet({ winner: 'none' }), { a: 130, b: 10 }, final)).toEqual({ kind: 'noWinner' });
+    }
+    expect(isPending({ kind: 'noWinner' })).toBe(false);
+    expect(isOwed({ kind: 'noWinner' })).toBe(false);
+    expect(isComplete({ kind: 'noWinner' })).toBe(false);
+    for (const kind of ['upcoming', 'live', 'ruling'] as const) expect(isPending({ kind })).toBe(true);
+    expect(isPending({ kind: 'settled', winner: 'A', paid: false })).toBe(false);
+  });
+  it('is no win, loss, open bet or debt for either side, but both still get a row', () => {
+    const rows = betRecord([{ bet: bet({ winner: 'none' }), outcome: { kind: 'noWinner' } }]);
+    expect(rows).toEqual([
+      { ownerId: 'ua', won: [], lost: [], open: [], owes: [] },
+      { ownerId: 'ub', won: [], lost: [], open: [], owes: [] },
+    ]);
   });
 });
 

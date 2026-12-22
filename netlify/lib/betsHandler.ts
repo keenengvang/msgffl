@@ -165,7 +165,7 @@ export function makeBetsHandler(deps: BetsDeps) {
     if (touchesTerms(patch.value)) next.winner = null;
     if (next.winner !== current.bet.winner) next.paidAt = null;
     if (paid === true) {
-      if (!next.winner) return json(400, { error: 'mark a winner before marking it paid' });
+      if (!next.winner || next.winner === 'none') return json(400, { error: 'mark a winner before marking it paid' });
       next.paidAt ??= stamp;
     }
     if (paid === false) next.paidAt = null;

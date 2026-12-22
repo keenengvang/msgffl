@@ -264,7 +264,9 @@ A bet is Team A vs Team B, a week, and **one free-text field** (`terms`) holding
 wager, stakes included. Nothing settles automatically: a bet is PENDING until someone
 rules (`winner`), then PAY UP until someone marks the payout (`paidAt`, via `patch.paid`;
 needs a winner), then PAID ✓ — `isComplete` means ruled **and** paid, `isOwed` ruled but
-unpaid. Overturning, changing the ruling or rewriting the wager clears `paidAt`; bets stored
+unpaid. A bet neither side won (both missed the
+playoffs) is ruled `winner: 'none'`: it closes there as NO WINNER, with no W, L or debt, shows
+under ALL only, and can be overturned. `null` still means nobody has ruled. Overturning, changing the ruling or rewriting the wager clears `paidAt`; bets stored
 before payouts existed have no `paidAt` and the API normalizes it to null. The week's scores show on the card for context only.
 **There is no kickoff lock**: bets get made out loud and typed in later, and the same two
 teams can carry several bets in one week (each its own id), so any bet can be booked or

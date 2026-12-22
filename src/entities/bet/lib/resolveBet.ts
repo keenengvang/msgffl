@@ -15,6 +15,8 @@ export type BetOutcome =
   | { kind: 'live' }
   /** Somebody ruled on it — and the loser has paid up, or hasn't yet. */
   | { kind: 'settled'; winner: BetSide; paid: boolean }
+  /** Ruled a no-winner: closed, with nobody owing anybody. */
+  | { kind: 'noWinner' }
   /** Week's over and nobody has said who won. */
   | { kind: 'ruling' };
 
@@ -52,9 +54,15 @@ const started = (s: SideScores) => (s.a ?? 0) !== 0 || (s.b ?? 0) !== 0;
 /** Every bet is free text, so a person decides who won — the scores only say
     how far along the week is. */
 export function resolveBet(bet: Pick<Bet, 'winner' | 'paidAt'>, scores: SideScores, final: boolean): BetOutcome {
+  if (bet.winner === 'none') return { kind: 'noWinner' };
   if (bet.winner) return { kind: 'settled', winner: bet.winner, paid: !!bet.paidAt };
   if (final) return { kind: 'ruling' };
   return started(scores) ? { kind: 'live' } : { kind: 'upcoming' };
+}
+
+/** Nobody has ruled on it yet. */
+export function isPending(outcome: BetOutcome): boolean {
+  return outcome.kind === 'upcoming' || outcome.kind === 'live' || outcome.kind === 'ruling';
 }
 
 /** Ruled on and paid — nothing left to happen. */
@@ -78,7 +86,8 @@ export interface RecordRow<B extends Bet = Bet> {
 }
 
 /** Each manager's bet record for the season: non-deleted bets won, lost,
-    still open and still owed. Anyone with a bet on the books gets a row.
+    still open and still owed. Anyone with a bet on the books gets a row; a
+    no-winner bet gives its two managers one but counts in no column.
     Best bettor first. */
 export function betRecord<B extends Bet>(entries: Array<{ bet: B; outcome: BetOutcome }>): RecordRow<B>[] {
   const rows = new Map<string, RecordRow<B>>();
@@ -89,6 +98,11 @@ export function betRecord<B extends Bet>(entries: Array<{ bet: B; outcome: BetOu
   };
   for (const { bet, outcome } of entries) {
     if (bet.deletedAt) continue;
+    if (outcome.kind === 'noWinner') {
+      row(bet.sideA);
+      row(bet.sideB);
+      continue;
+    }
     if (outcome.kind !== 'settled') {
       row(bet.sideA).open.push(bet);
       row(bet.sideB).open.push(bet);

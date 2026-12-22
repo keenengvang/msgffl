@@ -3,6 +3,11 @@
     are stable across seasons; roster_ids are not. */
 export type BetSide = 'A' | 'B';
 
+/** What someone can rule: a side won, or the bet ended with no winner ("who
+    makes the playoffs" when neither did). Not the same as null, which is a bet
+    nobody has ruled on yet. */
+export type BetRuling = BetSide | 'none';
+
 export interface Bet {
   id: string;
   season: string;
@@ -18,9 +23,10 @@ export interface Bet {
   /** The whole wager, terms and stakes, in the league's own words: "If A loses
       to B in Week 7, A owes B a keg of Busch Light at the draft." */
   terms: string;
-  /** Who won — someone rules on it; nothing is settled automatically. */
-  winner: BetSide | null;
-  /** When the loser paid up. Only set once there's a winner; cleared by an
+  /** Who won, or 'none' — someone rules on it; nothing is settled
+      automatically. null → not ruled on yet. */
+  winner: BetRuling | null;
+  /** When the loser paid up. Only set once a side has won; cleared by an
       overturn or a rewrite. Bets stored before payouts existed lack it — the
       API normalizes that to null. */
   paidAt: string | null;
@@ -50,8 +56,8 @@ export interface BetPatch {
   sideA?: string;
   sideB?: string;
   terms?: string;
-  winner?: BetSide | null;
-  /** Mark the payout made (true) or undo it (false). Needs a winner. */
+  winner?: BetRuling | null;
+  /** Mark the payout made (true) or undo it (false). Needs a winning side. */
   paid?: boolean;
   deleted?: boolean;
 }

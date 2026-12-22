@@ -153,6 +153,17 @@ describe('bets function', () => {
     expect((await bodyBet(await handler(patch(p, { paid: true })))).paidAt).toBe(p.paidAt);
   });
 
+  it('takes a no-winner ruling: nothing to pay, voids a payout, can be overturned', async () => {
+    const { handler } = setup();
+    let bet = await create(handler);
+    bet = await bodyBet(await handler(patch(bet, { winner: 'A' })));
+    bet = await bodyBet(await handler(patch(bet, { paid: true })));
+    bet = await bodyBet(await handler(patch(bet, { winner: 'none' })));
+    expect(bet).toMatchObject({ winner: 'none', paidAt: null });
+    expect((await handler(patch(bet, { paid: true }))).status).toBe(400);
+    expect((await bodyBet(await handler(patch(bet, { winner: null })))).winner).toBeNull();
+  });
+
   it('a bet stored before payouts existed reads as unpaid', async () => {
     const { handler, store } = setup();
     const bet = await create(handler);

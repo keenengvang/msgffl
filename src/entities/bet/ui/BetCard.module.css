@@ -56,6 +56,12 @@
   gap: 10px;
 }
 
+.pickNone {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+}
+
 .side {
   display: flex;
   flex-direction: column;

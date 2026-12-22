@@ -6,7 +6,7 @@ import { useStandings } from '@/entities/team/api/useStandings';
 import { useLiveWeek, useSeasonWeeks } from '@/entities/matchup/api/useSeasonWeeks';
 import { liveWeekFor } from '@/entities/matchup/lib/liveWeek';
 import { useBets, useCreateBet, useUpdateBet, BetApiError } from '@/entities/bet/api/useBets';
-import { weekIsFinal } from '@/entities/bet/lib/resolveBet';
+import { isPending, weekIsFinal } from '@/entities/bet/lib/resolveBet';
 import type { BetDraft, BetPatch, BetRecord } from '@/entities/bet/model/types';
 import { BetCard, type BetSideView } from '@/entities/bet/ui/BetCard';
 import { TeamAvatar } from '@/entities/team/ui/TeamAvatar';
@@ -183,9 +183,9 @@ export function BetsPage() {
     );
 
     const out = [];
-    // Unpaid: the ruling can still be overturned. Paid: only the payout can
+    // Unpaid or no winner: the ruling can still be overturned. Paid: only the payout can
     // be undone here (overturning a paid bet is a two-step on purpose).
-    if (outcome.kind === 'settled' && !outcome.paid) out.push(btn(savage ? 'OVERTURN' : 'UNDO', () => act(bet, { winner: null })));
+    if (outcome.kind === 'noWinner' || (outcome.kind === 'settled' && !outcome.paid)) out.push(btn(savage ? 'OVERTURN' : 'UNDO', () => act(bet, { winner: null })));
     if (outcome.kind === 'settled' && outcome.paid) out.push(btn('UNDO PAID', () => act(bet, { paid: false })));
     out.push(
       btn('EDIT', () => {
@@ -206,7 +206,7 @@ export function BetsPage() {
 
   // The ruling lives under each team, so the label never carries a long name.
   const pick = ({ bet, outcome }: BoardEntry) =>
-    outcome.kind === 'settled'
+    !isPending(outcome)
       ? undefined
       : (side: 'A' | 'B') => (
           <button
@@ -219,6 +219,15 @@ export function BetsPage() {
             WINNER ✓
           </button>
         );
+
+  // Some bets end with neither side right ("who makes the playoffs" and both
+  // miss); without this they'd sit in PENDING for good.
+  const pickNone = ({ bet, outcome }: BoardEntry) =>
+    isPending(outcome) ? (
+      <button type="button" className={styles.pick} onClick={() => act(bet, { winner: 'none' })} disabled={busy(bet.id)}>
+        NO WINNER
+      </button>
+    ) : undefined;
 
   // Owed bets get one big obvious button: the debt is the point of the card.
   const settle = ({ bet, outcome }: BoardEntry) =>
@@ -239,6 +248,7 @@ export function BetsPage() {
         savage={savage}
         thisWeek={e.bet.week === liveWeek && league?.status === 'in_season'}
         pick={pick(e)}
+        pickNone={pickNone(e)}
         settle={settle(e)}
         actions={actions(e)}
       />

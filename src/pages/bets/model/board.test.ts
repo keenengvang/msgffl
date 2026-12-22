@@ -79,6 +79,25 @@ describe('buildBoard', () => {
   });
 });
 
+describe('a no-winner bet', () => {
+  it('shows under ALL only, and leaves win% alone', () => {
+    const { bets, record } = buildBoard([bet('n', 4, { winner: 'none' }), bet('w', 4, { winner: 'A' })], {
+      rosterOf: {},
+      rowsFor: () => [],
+      isFinal: () => true,
+    });
+    const ids = (f: Parameters<typeof filterBoard>[1]) => filterBoard(bets, f, null).map((e) => e.bet.id);
+    expect(ids('all').sort()).toEqual(['n', 'w']);
+    expect(ids('pending')).toEqual([]);
+    expect(ids('unpaid')).toEqual(['w']);
+    expect(ids('paid')).toEqual([]);
+    expect(record.map((r) => [r.ownerId, winPct(r)])).toEqual([
+      ['ua', 1],
+      ['ub', 0],
+    ]);
+  });
+});
+
 describe('lastScoredWeek', () => {
   it('finds the latest week with points on the board', () => {
     expect(lastScoredWeek(undefined)).toBe(0);
