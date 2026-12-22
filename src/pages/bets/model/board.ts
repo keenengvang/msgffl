@@ -1,5 +1,5 @@
 import type { SeasonWeeks, TrimmedMatchup } from '@/shared/api/types';
-import { betRecord, isComplete, isOwed, resolveBet, sideScores, type BetOutcome, type RecordRow, type SideScores } from '@/entities/bet/lib/resolveBet';
+import { betRecord, isComplete, isOwed, isPending, resolveBet, sideScores, type BetOutcome, type RecordRow, type SideScores } from '@/entities/bet/lib/resolveBet';
 import type { BetRecord } from '@/entities/bet/model/types';
 
 export interface BoardEntry {
@@ -52,7 +52,8 @@ export function lastScoredWeek(weeks: SeasonWeeks | undefined): number {
   return last;
 }
 
-/** pending → nobody's ruled; unpaid → ruled, loser hasn't paid; paid → done. */
+/** pending → nobody's ruled; unpaid → ruled, loser hasn't paid; paid → done.
+    A no-winner bet is none of the three, so it shows under all. */
 export type BoardFilter = 'all' | 'pending' | 'unpaid' | 'paid';
 
 const inStatus = (e: BoardEntry, status: BoardFilter): boolean => {
@@ -60,7 +61,7 @@ const inStatus = (e: BoardEntry, status: BoardFilter): boolean => {
     case 'all':
       return true;
     case 'pending':
-      return e.outcome.kind !== 'settled';
+      return isPending(e.outcome);
     case 'unpaid':
       return isOwed(e.outcome);
     case 'paid':

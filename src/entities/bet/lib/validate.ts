@@ -1,4 +1,4 @@
-import type { BetDraft, BetPatch, BetSide } from '../model/types';
+import type { BetDraft, BetPatch, BetRuling } from '../model/types';
 
 /** Shared by the form (to disable submit) and the bets function (to reject),
     so the two can't disagree about what a valid bet is. */
@@ -59,8 +59,10 @@ export function validatePatch(v: unknown): Result<BetPatch> {
     out.terms = t.value;
   }
   if ('winner' in v) {
-    if (v.winner !== null && v.winner !== 'A' && v.winner !== 'B') return { ok: false, error: 'winner must be A, B or null' };
-    out.winner = v.winner as BetSide | null;
+    if (v.winner !== null && v.winner !== 'A' && v.winner !== 'B' && v.winner !== 'none') {
+      return { ok: false, error: 'winner must be A, B, none or null' };
+    }
+    out.winner = v.winner as BetRuling | null;
   }
   if ('paid' in v) {
     if (typeof v.paid !== 'boolean') return { ok: false, error: 'paid must be true or false' };

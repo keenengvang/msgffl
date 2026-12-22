@@ -29,6 +29,7 @@ describe('validatePatch', () => {
   it('keeps only known keys and validates each', () => {
     expect(validatePatch({ winner: 'A', hack: 1, paidTo: 'A' })).toEqual({ ok: true, value: { winner: 'A' } });
     expect(validatePatch({ winner: null })).toEqual({ ok: true, value: { winner: null } });
+    expect(validatePatch({ winner: 'none' })).toEqual({ ok: true, value: { winner: 'none' } });
     expect(validatePatch({ winner: 'C' }).ok).toBe(false);
     expect(validatePatch({ deleted: 'yes' }).ok).toBe(false);
     expect(validatePatch({}).ok).toBe(false);
